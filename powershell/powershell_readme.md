@@ -1,35 +1,27 @@
-# Erläuterung der Best Practices
+# Erläuterung der Best Practices (PowerShell)
 
-## Dokumentation und Metadaten
+Abgeglichen mit dem Antigravity-Skill `powershell-scripting-standards`.
 
-   - Comment-Based Help (<# ... #>): Am Anfang des Skripts sollte eine umfassende, kommentierte Hilfe stehen. Diese wird mit Get-Help .\MeinSkript.ps1 angezeigt. Sie sollte die Abschnitte .SYNOPSIS, .DESCRIPTION, .PARAMETER und .EXAMPLE enthalten, um das Skript gut dokumentiert und einfach zu verwenden zu machen. Als Sprache für Kommentare soll englisch verwendet werden.
+## Struktur, Parameter & Kompatibilität
 
-## Skript-Struktur und Parameter
+- **Comment-Based Help (`<# ... #>`):** Am Anfang des Skripts stehen `.SYNOPSIS`, `.DESCRIPTION`, `.PARAMETER` und `.EXAMPLE` (auf Englisch).
+- **`[CmdletBinding()]` & `param(...)`:** Einstiegsskripte nutzen `[CmdletBinding()]` und typisierte Parameter (z. B. `[ValidateNotNullOrEmpty()]`, `[string]`).
+- **Strict Mode & Fehlerstopp:** Jedes Skript beginnt nach `param(...)` mit `Set-StrictMode -Version Latest` und `$ErrorActionPreference = 'Stop'`.
+- **Sprache & Benennung:** Bezeichner, Parameter und Kommentare sind auf Englisch formuliert; Funktionen folgen dem PowerShell-Schema `Verb-Noun` mit genehmigten Verben (`Get-Verb`).
+- **PS 5.1 & PowerShell 7+ Kompatibilität:** Keine PS-7-exklusiven Operatoren (`??`, `?:`, `&&`, `||`) verwenden, wenn das Skript auch unter Windows PowerShell 5.1 laufen soll. Bei Umlauten in PS 5.1 auf kompatibles Encoding (UTF-8 mit BOM oder reines ASCII) achten.
 
-   - [CmdletBinding()]: Die erste Zeile eines Skripts sollte [CmdletBinding()] sein, um erweiterte Funktionen wie -Verbose, -Debug, try/catch-Blöcke und die Pipeline-Verarbeitung zu aktivieren.
+## Fehlerbehandlung & Externe Prozesse
 
-   - param()-Block: Verwenden Sie einen param-Block, um Parameter für das Skript zu definieren. Nutzen Sie Attribute wie [Parameter(Mandatory=$true)] und [string] um die Nutzung zu steuern und die Lesbarkeit zu erhöhen.
+- **`try...catch` & `throw`:** Fehler sauber über `throw` oder `Write-Error ... -ErrorAction Continue` + `throw` melden statt stiller `catch {}`-Blöcke.
+- **Exit-Codes externer Programme prüfen:** Nach Aufrufen nativer Executables (`git`, `dotnet`, `uv`, Installer) zwingend `$LASTEXITCODE -ne 0` prüfen und mit `throw` abbrechen, da `$ErrorActionPreference = 'Stop'` dort nicht automatisch greift.
 
-   - Standards und Benennung: Befolgen Sie die PowerShell-Nomenklatur von Verb-Substantiv (z.B. Get-Process, Write-Log) für Ihre Funktionen. Dies macht den Code intuitiver für andere PowerShell-Entwickler. Dabei ist als Referenz die Liste der empfohlenen Verben (Get-Verb) zu berücksichtigen.
+## Pfade, Dateioperationen & Sicherheit
 
-## Fehlerbehandlung und Logging
+- **Sicheres Pfad-Handling:** Pfade immer über `Join-Path` / `Split-Path` zusammensetzen; bei Datei-Checks `-LiteralPath` bevorzugen, um Probleme mit Sonderzeichen (`[`, `]`) zu vermeiden.
+- **Destruktive Operationen absichern:** Skripte, die löschen oder Systemänderungen vornehmen, unterstützen `[CmdletBinding(SupportsShouldProcess)]` (`$PSCmdlet.ShouldProcess(...)`) für `-WhatIf` und `-Confirm`.
+- **Junctions & Symlinks:** Vor `Remove-Item -Recurse` immer auf `[System.IO.FileAttributes]::ReparsePoint` prüfen, um niemals den Inhalt verlinkter Zielordner zu löschen.
+- **Keine Secrets im Skript:** Zugangsdaten niemals hartcodieren; über Umgebungsvariablen, `.env` (ignoriert in `.gitignore`) oder den Windows Credential Manager beziehen.
 
-   - try...catch Blöcke: Verwenden Sie diese, um Fehler (Exceptions) abzufangen.
+## Ausgaben & Nachverfolgbarkeit
 
-       - Ein try Block enthält den Code, der fehlschlagen könnte.
-
-       - Ein catch Block fängt den Fehler ab und führt eine Fehlerbehandlungslogik aus.
-
-   - Write-Log Funktion: Anstelle von einfachen Write-Host Befehlen, die nur auf die Konsole schreiben, ist eine spezielle Logging-Funktion eine Best Practice. Diese kann die Ausgabe sowohl in die Konsole als auch in eine Log-Datei schreiben, was bei der Fehlersuche sehr hilfreich ist.
-
-   - Exit-Codes: Verwenden Sie Exit 1 oder Exit 0, um den Status der Skriptausführung an die aufrufende Umgebung (z.B. ein Automatisierungssystem) zurückzugeben. 0 steht für Erfolg, alles andere für einen Fehler.
-
-## Allgemeine Hinweise
-
-   - Vollständige Pfade: Verwenden Sie stets vollständige Pfade in Skripten (z.B. mit Join-Path), um unbeabsichtigte Probleme durch unterschiedliche Arbeitsverzeichnisse zu vermeiden.
-
-   - Kommentieren: Kommentieren Sie komplexe Abschnitte des Codes, um die Absicht zu erklären.
-
-   - Kommentare und Benamungen sollen ausschließlich auf englisch formuliert werden.
-
-
+- **Saubere Streams statt `Write-Host`:** Statusmeldungen über `Write-Information` oder `Write-Verbose` ausgeben und strukturierte Rückgabewerte als `[PSCustomObject]` in die Pipeline schreiben.

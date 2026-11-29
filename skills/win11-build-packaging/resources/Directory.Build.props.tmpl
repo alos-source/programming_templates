@@ -1,0 +1,49 @@
+<Project>
+  <!--
+    Reusable build metadata injection for .NET Windows 11 desktop apps.
+    Copy to the repository root as Directory.Build.props and adjust VersionPrefix.
+  -->
+  <PropertyGroup>
+    <VersionPrefix Condition="'$(VersionPrefix)' == ''">0.1.0</VersionPrefix>
+    <BuildNumber Condition="'$(BuildNumber)' == ''">$([System.DateTime]::UtcNow.ToString('yyyy.MM.dd.HHmm'))-local</BuildNumber>
+    <BuildTimestampUtc Condition="'$(BuildTimestampUtc)' == ''">$([System.DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))</BuildTimestampUtc>
+    <IncludeSourceRevisionInInformationalVersion>true</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <!-- Note: For multi-project solutions, this Target can also be placed in Directory.Build.targets. -->
+  <Target Name="InjectGitBuildMetadata" BeforeTargets="GetAssemblyVersion;InitializeSourceControlInformation;GenerateAssemblyInfo">
+    <Exec Command="git rev-parse --short HEAD"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="Low"
+          StandardErrorImportance="Low"
+          IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitShortHash" />
+      <Output TaskParameter="ExitCode" PropertyName="_GitHashExitCode" />
+    </Exec>
+
+    <Exec Command="git status --porcelain"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="Low"
+          StandardErrorImportance="Low"
+          IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitStatusOutput" />
+      <Output TaskParameter="ExitCode" PropertyName="_GitStatusExitCode" />
+    </Exec>
+
+    <PropertyGroup>
+      <GitCommitHash Condition="'$(_GitHashExitCode)' == '0' and '$(_GitShortHash)' != ''">$(_GitShortHash.Trim())</GitCommitHash>
+      <GitCommitHash Condition="'$(GitCommitHash)' == ''">dev</GitCommitHash>
+      <GitIsDirty Condition="'$(_GitStatusExitCode)' == '0' and '$(_GitStatusOutput)' != ''">true</GitIsDirty>
+      <GitIsDirty Condition="'$(GitIsDirty)' == ''">false</GitIsDirty>
+      <SourceRevisionId Condition="'$(GitIsDirty)' == 'true'">$(GitCommitHash)-dirty</SourceRevisionId>
+      <SourceRevisionId Condition="'$(GitIsDirty)' != 'true'">$(GitCommitHash)</SourceRevisionId>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <AssemblyMetadata Include="BuildNumber" Value="$(BuildNumber)" />
+      <AssemblyMetadata Include="BuildTimestampUtc" Value="$(BuildTimestampUtc)" />
+      <AssemblyMetadata Include="GitCommitHash" Value="$(GitCommitHash)" />
+      <AssemblyMetadata Include="GitIsDirty" Value="$(GitIsDirty)" />
+    </ItemGroup>
+  </Target>
+</Project>

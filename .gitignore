@@ -1,0 +1,24 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Logs & temporary outputs
+*.log
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Robot Framework reports
+output.xml
+log.html
+report.html
+
+# OS / Editor
+.DS_Store
+Thumbs.db

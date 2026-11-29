@@ -1,12 +1,16 @@
 @echo off
 rem ##########################################################################
-rem # Script-Name:    run_script.bat
-rem # Author:          [Name]
-rem # Date:          14.09.2025
-rem # Version:        1.0
+rem # Script Name:    run_script.bat
+rem # Author:         [Your Name]
+rem # Version:        2.0
 rem #
-rem # Description:   This Script runs a PowerShell script.
+rem # Description:    Launches powershell_template.ps1 from the script's
+rem #                 directory and propagates its exit code.
 rem ##########################################################################
 
-PowerShell.exe -NoProfile -ExecutionPolicy Bypass -File "MySkript.ps1"
-pause
+setlocal
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0powershell_template.ps1" %*
+set "EXIT_CODE=%errorlevel%"
+
+endlocal & exit /b %EXIT_CODE%

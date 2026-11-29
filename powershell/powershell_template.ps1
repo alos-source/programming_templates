@@ -1,35 +1,36 @@
 <#
 .SYNOPSIS
-    A short, one-line description of the script.
+    Starter template for Windows 11 PowerShell automation scripts (PS 5.1 and 7+ compatible).
+
 .DESCRIPTION
-    A more detailed description of the script: what it does, its intended use, and how to run it.
+    Demonstrates strict mode, fail-fast error handling, structured logging,
+    safe path handling (-LiteralPath / Join-Path), and pipeline-friendly object output.
+
 .PARAMETER ComputerName
-    The name of the computer where the operation should be performed.
+    Target computer name to query. Defaults to the local computer.
+
 .PARAMETER LogPath
-    Path to the log file. By default it is stored in the same directory as the script.
+    Path to the log file. Defaults to a file next to this script.
+
 .EXAMPLE
-    .\MyPowerShellScript.ps1 -ComputerName "Server01"
-    Runs the script against the server named "Server01".
+    .\powershell_template.ps1 -ComputerName "localhost"
+
 .EXAMPLE
-    .\MyPowerShellScript.ps1 -ComputerName "Server02" -LogPath "C:\Logs\MyScript.log"
-    Runs the script on "Server02" and writes the log file to "C:\Logs\MyScript.log".
-.NOTES
-    Author: [Your Name]
-    Date: [Today's Date]
-    Version: 1.0
+    .\powershell_template.ps1 -ComputerName "Server01" -LogPath "C:\Logs\MyScript.log" -Verbose
 #>
-
-[# PowerShell scripts should start with "CmdletBinding" to enable advanced features.
-#]
-[CmdletBinding(DefaultParameterSetName='DefaultSet')]
+[CmdletBinding()]
 param (
-    [Parameter(Mandatory=$true,
-               HelpMessage="The name of the computer where the operation should be performed.")]
-    [string]$ComputerName,
+    [Parameter()]
+    [ValidateNotNullOrEmpty()]
+    [string]$ComputerName = $env:COMPUTERNAME,
 
-    [Parameter(HelpMessage="Path to the log file.")]
-    [string]$LogPath = (Join-Path -Path $PSScriptRoot -ChildPath "MyScript.log")
+    [Parameter()]
+    [ValidateNotNullOrEmpty()]
+    [string]$LogPath = (Join-Path -Path $PSScriptRoot -ChildPath 'MyScript.log')
 )
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
 
 #----------------------------------------------------------------------------------
 # Region: Function declarations
@@ -38,68 +39,73 @@ param (
 function Write-Log {
     <#
     .SYNOPSIS
-        Writes a message to the console and to a log file.
+        Writes a timestamped log entry to the Information/Verbose stream and a log file.
     #>
+    [CmdletBinding()]
     param (
-        [Parameter(Mandatory=$true)]
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
         [string]$Message,
+
+        [Parameter()]
+        [ValidateNotNullOrEmpty()]
         [string]$LogFile = $LogPath,
-        [ValidateSet("INFO", "WARN", "ERROR")]
-        [string]$Level = "INFO"
+
+        [Parameter()]
+        [ValidateSet('INFO', 'WARN', 'ERROR')]
+        [string]$Level = 'INFO'
     )
 
-    $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
-    $logEntry = "[$timestamp] [$Level] $Message"
+    $timestamp = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $logEntry = "[{0}] [{1}] {2}" -f $timestamp, $Level, $Message
 
-    # Output to console
-    Write-Host $logEntry
-    
-    # Ensure the directory exists
-    $logDirectory = Split-Path -Path $LogFile -Parent
-    if (-not (Test-Path -Path $logDirectory)) {
-        New-Item -Path $logDirectory -ItemType Directory -Force | Out-Null
+    if ($Level -eq 'WARN') {
+        Write-Warning $logEntry
+    }
+    elseif ($Level -eq 'ERROR') {
+        Write-Error $logEntry -ErrorAction Continue
+    }
+    else {
+        Write-Information $logEntry -InformationAction Continue
     }
 
-    # Append to the log file
-    Add-Content -Path $LogFile -Value $logEntry
+    $logDirectory = Split-Path -Path $LogFile -Parent
+    if ($logDirectory -and -not (Test-Path -LiteralPath $logDirectory)) {
+        $null = New-Item -Path $logDirectory -ItemType Directory -Force
+    }
+
+    Add-Content -LiteralPath $LogFile -Value $logEntry -Encoding UTF8
 }
 
 #----------------------------------------------------------------------------------
 # Region: Main script logic
 #----------------------------------------------------------------------------------
 
-# Greeting and script start
-Write-Log -Message "Script execution started for '$ComputerName'..." -Level "INFO"
+Write-Log -Message ("Script execution started for '{0}'." -f $ComputerName) -Level 'INFO'
 
 try {
-    # Test if the computer is reachable
     if (-not (Test-Connection -ComputerName $ComputerName -Count 1 -Quiet)) {
-        Write-Log -Message "The computer '$ComputerName' is not reachable." -Level "ERROR"
-        # Prefer throwing an exception to stop the script.
-        throw "Computer not reachable."
+        throw ("The computer '{0}' is not reachable." -f $ComputerName)
     }
-    
-    # Example operation
+
     $osInfo = Get-CimInstance -ClassName Win32_OperatingSystem -ComputerName $ComputerName
-    Write-Log -Message "Successfully retrieved OS information for '$ComputerName'." -Level "INFO"
-    
-    # Example variable for demonstration
-    $version = $osInfo.Version
-    Write-Log -Message "The OS version is: $version" -Level "INFO"
-
-    # Error handling for the WMI query
     if ($null -eq $osInfo) {
-        Write-Log -Message "Could not retrieve OS information from '$ComputerName'." -Level "ERROR"
+        throw ("Could not retrieve OS information from '{0}'." -f $ComputerName)
     }
-    
-    # Further logic here...
 
-} catch {
-    # Catch errors
-    Write-Log -Message "An error occurred: $_" -Level "ERROR"
-    # Exit the script on a fatal error
-    Exit 1
+    Write-Log -Message ("Retrieved OS version '{0}' from '{1}'." -f $osInfo.Version, $ComputerName) -Level 'INFO'
+
+    [PSCustomObject]@{
+        ComputerName = $ComputerName
+        Caption      = $osInfo.Caption
+        Version      = $osInfo.Version
+        TimestampUtc = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    }
 }
-
-# Script end
-Write-Log -Message "Script execution finished." -Level "INFO"
+catch {
+    Write-Log -Message ("An error occurred: {0}" -f $_.Exception.Message) -Level 'ERROR'
+    throw
+}
+finally {
+    Write-Log -Message 'Script execution finished.' -Level 'INFO'
+}

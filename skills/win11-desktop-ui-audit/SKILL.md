@@ -39,15 +39,17 @@ Verwende diesen Skill beim Erstellen, Erweitern oder Überprüfen von Windows-11
   - **Python (Tkinter / ttk):** Hintergrund-`threading.Thread` (Daemon) nutzen und sämtliche Widget-Updates über `root.after(0, ...)` in den UI-Thread marshallen.
 - **Laufzeit-Feedback:** Operationen über ca. 300 ms erhalten einen Ladeindikator oder Fortschrittsbalken mit Abbruchmöglichkeit, während die auslösende Aktion gegen Doppelklick geschützt wird.
 
-### 4. Konfiguration & Persistenz
+### 4. Konfiguration, Persistenz & Credentials
 - Benutzerkonfigurationen, Datenbanken und rotierende Logdateien unter `%LocalAppData%\<AppName>\` (oder `%AppData%\<AppName>\`) ablegen, nicht im Programmordner. Beim Umstellen bestehender Apps auf `%LocalAppData%` eine einmalige, verlustfreie Migration vorhandener Dateien aus dem Programmordner vorsehen.
 - Fenstergröße, -position, letzte Pfade und (falls vorhanden) das aktive Profil bzw. die Zielumgebung sauber persistieren; korrupte Dateien abfangen (optional als `.corrupt` sichern) und auf Defaults zurückfallen lassen.
-- Keine Secrets/Credentials im Klartext in Standard-Konfigurationsdateien speichern.
+- **Sichere Credential-Speicherung:** Passwörter, Tokens und API-Keys niemals im Klartext, per Base64 oder mit hartcodierten Schlüsseln in Konfigurationsdateien speichern. Stattdessen OS-geschützte Ablage nutzen: **Windows Credential Manager** (Python: `keyring`; .NET Packaged/MSIX: `PasswordVault`; .NET Unpackaged: Credential Manager oder **DPAPI** `ProtectedData.Protect` mit `DataProtectionScope.CurrentUser`).
+- **Credential-Hygiene in UI & Laufzeit:** Eingabefelder maskieren (`PasswordBox`, `QLineEdit.Password`, Tkinter `show="*"`), Keys nach App und Profil/Umgebung trennen (`<AppName>:<Profile>:<Key>`), Secrets niemals in Logs/Dialogen/Clipboard ausgeben, Löschen/Abmelden ermöglichen und fehlende oder nicht entschlüsselbare Credentials sauber durch erneute Anmeldung abfangen.
 - Konfigurations- und Logpfad im Info-Dialog sichtbar machen und schnelles Öffnen der jeweiligen Ordner ermöglichen.
 
 ## Wiederverwendbare Vorlagen & Beispiele
 
 - **Statusleiste, Clipboard & Start-Log Format:** [system-info-format.md](./resources/system-info-format.md)
+- **Windows-11-Credential-Speicherung & UI-Hygiene (.NET & Python):** [credentials-win11.md](./resources/credentials-win11.md)
 - **PySide6 Async-Worker-Referenz (`QThread` + `QObject`):** [async_worker_pyside6.py](./examples/async_worker_pyside6.py)
 - **Tkinter Async-Worker-Referenz (`threading.Thread` + `root.after`):** [async_worker_tkinter.py](./examples/async_worker_tkinter.py)
 

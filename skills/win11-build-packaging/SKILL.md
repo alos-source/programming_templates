@@ -34,6 +34,7 @@ Verwende diesen Skill beim Einrichten, Aktualisieren oder Prüfen von Build-Skri
 
 - **Nachvollziehbare Ausgabe:** Build-Artefakte müssen einem konkreten Commit und Build-Lauf zuordenbar sein.
 - **Keine versteckten Abhängigkeiten:** Nach dem Packaging muss die Anwendung auch außerhalb der Entwicklungsumgebung (ohne aktives `venv` oder SDK) starten können.
+- **Keine Build- oder User-Secrets im Artefakt:** Code-Signing-Passwörter, Package-Tokens oder API-Keys ausschließlich über CI-Secret-Stores oder flüchtige Umgebungsvariablen zuführen (niemals committen oder in MSBuild-/Build-Logs ausgeben) und lokale `.env`- oder Nutzer-Konfigurationsdateien explizit vom Packaging (`.spec`, Nuitka, MSIX, ZIP) ausschließen.
 - **Kein Blind-Vertrauen in den Build:** Nach Änderungen an Build- oder Packaging-Konfigurationen den Build-Lauf ausführen und das erzeugte Artefakt auf Startfähigkeit und Metadaten-Anzeige prüfen.
 
 ## Wiederverwendbare Vorlagen & Skripte

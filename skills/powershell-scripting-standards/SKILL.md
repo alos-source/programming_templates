@@ -32,7 +32,7 @@ Verwende diesen Skill beim Erstellen, Refactoring oder Überprüfen von PowerShe
 
 - **Pfad-Handling:** Pfade immer mit `Join-Path` oder `Split-Path` zusammensetzen statt mit String-Verkettung; bei Datei-Checks `-LiteralPath` bevorzugen, um Probleme mit Sonderzeichen (`[`, `]`) zu vermeiden.
 - **Destruktive Operationen absichern:** Skripte, die Dateien löschen, überschreiben oder Systemänderungen vornehmen, unterstützen `[CmdletBinding(SupportsShouldProcess)]` (`$PSCmdlet.ShouldProcess(...)`), damit `-WhatIf` und `-Confirm` funktionieren.
-- **Junctions & Symlinks:** Vor `Remove-Item -Recurse` immer prüfen, ob ein Ziel ein ReparsePoint (`[System.IO.FileAttributes]::ReparsePoint`) ist, um niemals versehentlich den Inhalt des Zielordners zu löschen.
+- **Junctions & Symlinks:** Vor `Remove-Item -Recurse` immer prüfen, ob ein Ziel ein echter Symlink oder eine Directory-Junction ist (`$item.LinkType -in @('SymbolicLink', 'Junction')`), um niemals versehentlich den Inhalt des Zielordners zu löschen – nicht nur das rohe `ReparsePoint`-Attribut prüfen, da Cloud-Sync-Ordner wie SynologyDrive oder OneDrive reguläre Ordner ebenfalls als Cloud-ReparsePoint markieren.
 - **Keine Secrets im Skript:** Zugangsdaten niemals hartcodieren; über Umgebungsvariablen, `.env` (ignoriert in `.gitignore`) oder den Windows Credential Manager beziehen.
 
 ### 4. Ausgaben & Nachverfolgbarkeit

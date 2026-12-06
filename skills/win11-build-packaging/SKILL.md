@@ -30,17 +30,19 @@ Verwende diesen Skill beim Einrichten, Aktualisieren oder Prüfen von Build-Skri
 - **High-DPI aktiv lassen:** In .NET `PerMonitorV2` im App-Manifest aktivieren; in Python/PySide6 High-DPI-Skalierung nicht deaktivieren und benötigte Qt-/Runtime-Ressourcen vollständig bündeln; in Python/Tkinter `PerMonitorV2` im Manifest oder `SetProcessDpiAwarenessContext(-4)` sicherstellen.
 - **Saubere Trennung von Build- und Nutzerdaten:** Gebaute Binaries oder Installer dürfen keine benutzerspezifischen Konfigurations- oder Log-Dateien im Installations- oder Programmverzeichnis voraussetzen.
 
-### 3. Reproduzierbares Packaging & Artefakt-Prüfung
+### 3. Reproduzierbares Packaging, Checksums & Release-Auslieferung
 
-- **Nachvollziehbare Ausgabe:** Build-Artefakte müssen einem konkreten Commit und Build-Lauf zuordenbar sein.
-- **Keine versteckten Abhängigkeiten:** Nach dem Packaging muss die Anwendung auch außerhalb der Entwicklungsumgebung (ohne aktives `venv` oder SDK) starten können.
+- **Nachvollziehbare Ausgabe:** Build-Artefakte müssen einem konkreten Commit und Build-Lauf zuordenbar sein. Versionierte Release-Artefakte in einem eigenen Versionsordner (`dist/v<version>/<AppName>-v<version>-win64.exe`) zusammen mit einer kollisionsfreien SHA-256-Prüfsumme (`<AppName>-v<version>-win64.exe.sha256`) ablegen.
+- **Keine versteckten Abhängigkeiten:** Nach dem Packaging muss die Anwendung auch außerhalb der Entwicklungsumgebung (ohne aktives `venv` oder SDK) starten können (gebündelte Ressourcen in Python via `sys._MEIPASS` auflösen).
 - **Keine Build- oder User-Secrets im Artefakt:** Code-Signing-Passwörter, Package-Tokens oder API-Keys ausschließlich über CI-Secret-Stores oder flüchtige Umgebungsvariablen zuführen (niemals committen oder in MSBuild-/Build-Logs ausgeben) und lokale `.env`- oder Nutzer-Konfigurationsdateien explizit vom Packaging (`.spec`, Nuitka, MSIX, ZIP) ausschließen.
+- **Automatisierte GitHub Releases & Smoke-Test:** Für Tag-Releases (`v*`) CI-Workflows (`windows-latest`, `fetch-depth: 0` für Git-Historie) nutzen, die Tests ausführen, das Artefakt außerhalb des Repos (`%TEMP%`) auf Startfähigkeit und eingebettete Metadaten prüfen und Binary + `.sha256` automatisch veröffentlichen.
 - **Kein Blind-Vertrauen in den Build:** Nach Änderungen an Build- oder Packaging-Konfigurationen den Build-Lauf ausführen und das erzeugte Artefakt auf Startfähigkeit und Metadaten-Anzeige prüfen.
 
 ## Wiederverwendbare Vorlagen & Skripte
 
 - **High-DPI-Manifest (`.NET` & `PyInstaller`/`Tkinter`):** [app.manifest](./resources/app.manifest)
 - **.NET MSBuild-Metadaten-Injektion:** [Directory.Build.props.tmpl](./resources/Directory.Build.props.tmpl)
+- **GitHub Actions Release-Workflow (Python / `uv` / Windows 11):** [release-python-win11.yml.tmpl](./resources/release-python-win11.yml.tmpl)
 - **Python `_build_info.py`-Generator (PEP 723):** [generate_build_info.py](./scripts/generate_build_info.py) (aus dem Skill-Verzeichnis per absolutem Pfad ausführen oder in `scripts/` des Zielprojekts kopieren: `uv run <pfad-zu>/generate_build_info.py --output <pfad>/_build_info.py`)
 
 ## Prüfablauf (Workflow)
